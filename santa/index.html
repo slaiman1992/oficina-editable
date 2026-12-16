@@ -316,7 +316,11 @@ async function vozEleven(texto){
     headers: { 'xi-api-key': cfg.claveVoz, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
     body: JSON.stringify(body)
   });
-  if (!r.ok) throw new Error('ElevenLabs ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  if (!r.ok) {
+    const t = await r.text();
+    if (/library voices/i.test(t)) throw new Error('Esa voz es de la biblioteca y el plan gratis de ElevenLabs no la permite por API. Abre "Usar una voz que ya tengo", toca "Cargar mis voces" y elige una marcada como "incluida" o "creada por ti".');
+    throw new Error('ElevenLabs ' + r.status + ': ' + t.slice(0, 200));
+  }
   return await audio().decodeAudioData(await r.arrayBuffer());
 }
 function vozTelefono(texto){
@@ -477,7 +481,10 @@ $('cargarMias').onclick = async () => {
     const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': cfg.claveVoz } });
     if (!r.ok) throw new Error(r.status + ': ' + (await r.text()).slice(0, 200));
     const vs = (await r.json()).voices || [];
-    $('misVoces').innerHTML = '<option value="">Elige una voz</option>' + vs.map(v => `<option value="${esc(v.voice_id)}">${esc(v.name)}${v.labels?.accent ? ' · ' + esc(v.labels.accent) : ''}</option>`).join('');
+    const tipo = { premade: 'incluida', generated: 'creada por ti', cloned: 'clonada', professional: 'biblioteca', library: 'biblioteca' };
+    const orden = v => ['premade', 'generated', 'cloned'].includes(v.category) ? 0 : 1;
+    vs.sort((a, b) => orden(a) - orden(b));
+    $('misVoces').innerHTML = '<option value="">Elige una voz</option>' + vs.map(v => `<option value="${esc(v.voice_id)}">${esc(v.name)} · ${esc(tipo[v.category] || v.category || '')}${v.labels?.age ? ' · ' + esc(v.labels.age) : ''}${v.labels?.gender ? ' · ' + esc(v.labels.gender) : ''}</option>`).join('');
     estado('estVoz', vs.length + ' voces cargadas.', 'ok');
   } catch (e) { estado('estVoz', 'No se pudieron cargar: ' + e.message, 'mal'); }
 };
