@@ -37,6 +37,7 @@ main{max-width:640px;margin:auto;padding:8px 16px calc(40px + env(safe-area-inse
 .fila>*{flex:1 1 140px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;background:#21405e;color:var(--ink);font-weight:800}
 .btn.prin{background:var(--green);color:#04210f;font-size:20px;min-height:62px;width:100%;margin-top:22px;border-radius:18px}
+.btn:disabled{opacity:.6}
 .btn.chico{min-height:40px;padding:6px 12px;font-size:14px}
 .estado{margin-top:10px;font-size:14px;color:var(--soft);white-space:pre-wrap}
 .estado.ok{color:#7be3a7}.estado.mal{color:#ff9aa4}
@@ -171,6 +172,7 @@ summary{cursor:pointer;font-weight:800;color:var(--gold)}
       <label for="disenoVoz">Crear tu propia voz de Santa <small>(funciona con la cuenta gratis)</small></label>
       <textarea id="disenoVoz">Santa Claus, un abuelo de unos 70 años, voz grave, cálida, alegre y bonachona, con una risa suave. Habla español latinoamericano neutro, despacio y con mucho cariño, como cuando le habla a un niño pequeño. Audio claro de estudio.</textarea>
       <div class="fila" style="margin-top:10px"><button class="btn" id="crearVoz" type="button">Crear 3 voces de Santa</button></div>
+      <div class="estado" id="estCrear"></div>
       <ul id="creadas" class="lista"></ul>
 
       <label for="buscaVoz">Buscar una voz de Santa en la biblioteca <small>(solo con plan pagado)</small></label>
@@ -506,9 +508,9 @@ async function postVoz(rutas, body){
 }
 $('crearVoz').onclick = async () => {
   guardar();
-  if (!cfg.claveVoz) return estado('estVoz', 'Primero pega la clave de ElevenLabs.', 'mal');
-  estado('estVoz', 'Creando voces de Santa… tarda unos 20 segundos.');
-  $('crearVoz').disabled = true;
+  if (!cfg.claveVoz) return estado('estCrear', 'Primero pega la clave de ElevenLabs.', 'mal');
+  estado('estCrear', 'Creando voces de Santa… tarda unos 20 segundos.');
+  $('crearVoz').disabled = true; $('crearVoz').textContent = 'Creando voces… espera';
   textoMuestra = '¡Jo, jo, jo! ¡Hola, mi amor! Soy Santa Claus y te estoy llamando desde el Polo Norte. Los duendes me contaron que te has portado muy bien este año. ¿Tú sabes cómo hacen mis renos?';
   try {
     const d = await postVoz(['/v1/text-to-voice/design', '/v1/text-to-voice/create-previews'], {
@@ -518,9 +520,9 @@ $('crearVoz').onclick = async () => {
     if (d.text) textoMuestra = d.text;
     $('creadas').innerHTML = previas.map((p, i) => `<li><div><b>Santa ${i + 1}</b><small>Escúchala y guarda la que más te guste</small></div>
       <button class="btn chico" type="button" data-oir="${i}">Oír</button><button class="btn chico" type="button" data-guardar="${i}">Guardar y usar</button></li>`).join('');
-    estado('estVoz', previas.length ? 'Listo. Escucha las voces y guarda tu favorita.' : 'No salió ninguna voz; prueba otra vez.', previas.length ? 'ok' : 'mal');
-  } catch (e) { estado('estVoz', 'No se pudo crear la voz: ' + e.message, 'mal'); }
-  $('crearVoz').disabled = false;
+    estado('estCrear', previas.length ? 'Listo. Escucha las voces y guarda tu favorita.' : 'No salió ninguna voz; prueba otra vez.', previas.length ? 'ok' : 'mal');
+  } catch (e) { estado('estCrear', 'No se pudo crear la voz: ' + e.message, 'mal'); }
+  $('crearVoz').disabled = false; $('crearVoz').textContent = 'Crear 3 voces de Santa';
 };
 $('creadas').onclick = async ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -532,14 +534,14 @@ $('creadas').onclick = async ev => {
   }
   if (b.dataset.guardar) {
     const p = previas[b.dataset.guardar];
-    estado('estVoz', 'Guardando la voz en tu cuenta…');
+    estado('estCrear', 'Guardando la voz en tu cuenta…');
     try {
       const d = await postVoz(['/v1/text-to-voice', '/v1/text-to-voice/create-voice-from-preview'], {
         voice_name: 'Santa Claus ' + (+b.dataset.guardar + 1), voice_description: $('disenoVoz').value.trim(), generated_voice_id: p.generated_voice_id
       });
       $('vozId').value = d.voice_id; guardar();
-      estado('estVoz', 'Voz guardada y elegida. Toca "Escuchar a Santa" para probarla.', 'ok');
-    } catch (e) { estado('estVoz', 'No se pudo guardar: ' + e.message, 'mal'); }
+      estado('estCrear', 'Voz guardada y elegida. Toca "Escuchar a Santa" para probarla.', 'ok');
+    } catch (e) { estado('estCrear', 'No se pudo guardar: ' + e.message, 'mal'); }
   }
 };
 $('misVoces').onchange =() => { if ($('misVoces').value) { $('vozId').value = $('misVoces').value; guardar(); } };
