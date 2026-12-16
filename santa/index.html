@@ -169,7 +169,7 @@ summary{cursor:pointer;font-weight:800;color:var(--gold)}
       <input id="claveVoz" type="password" placeholder="sk_…" autocomplete="off">
       <small>En elevenlabs.io → tu perfil → API Keys. Permisos: "Text to Speech" (Access), "Voices" (Write) y "Voice Generation" (Access).</small>
 
-      <label for="disenoVoz">Crear tu propia voz de Santa <small>(funciona con la cuenta gratis)</small></label>
+      <label for="disenoVoz">Crear tu propia voz de Santa <small>(desde la app solo con plan pagado; gratis, créala en la web de ElevenLabs con "Voice Design")</small></label>
       <textarea id="disenoVoz">Santa Claus, un abuelo de unos 70 años, voz grave, cálida, alegre y bonachona, con una risa suave. Habla español latinoamericano neutro, despacio y con mucho cariño, como cuando le habla a un niño pequeño. Audio claro de estudio.</textarea>
       <div class="fila" style="margin-top:10px"><button class="btn" id="crearVoz" type="button">Crear 3 voces de Santa</button></div>
       <div class="estado" id="estCrear"></div>
@@ -504,6 +504,7 @@ async function postVoz(rutas, body){
     ultimo = r.status + ': ' + (await r.text()).slice(0, 220);
     if (r.status !== 404 && r.status !== 405) break;
   }
+  if (/paid plan/i.test(ultimo)) throw new Error('ElevenLabs solo deja crear voces desde la app con un plan pagado. Con la cuenta gratis: créala en elevenlabs.io → Voices → Voice Design, y luego aquí toca "Usar una voz que ya tengo" → "Cargar mis voces".');
   if (/voice_generation/.test(ultimo)) throw new Error('A tu clave de ElevenLabs le falta el permiso "Voice Generation". Edita la clave (o crea una nueva) y ponle "Voice Generation: Access".');
   throw new Error(ultimo);
 }
