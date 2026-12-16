@@ -167,7 +167,7 @@ summary{cursor:pointer;font-weight:800;color:var(--gold)}
       <h2>Voz de Santa (ElevenLabs)</h2>
       <label for="claveVoz">Clave de API de ElevenLabs</label>
       <input id="claveVoz" type="password" placeholder="sk_…" autocomplete="off">
-      <small>En elevenlabs.io → tu perfil → API Keys. Dale permiso de "Text to Speech" y "Voices".</small>
+      <small>En elevenlabs.io → tu perfil → API Keys. Permisos: "Text to Speech" (Access), "Voices" (Write) y "Voice Generation" (Access).</small>
 
       <label for="disenoVoz">Crear tu propia voz de Santa <small>(funciona con la cuenta gratis)</small></label>
       <textarea id="disenoVoz">Santa Claus, un abuelo de unos 70 años, voz grave, cálida, alegre y bonachona, con una risa suave. Habla español latinoamericano neutro, despacio y con mucho cariño, como cuando le habla a un niño pequeño. Audio claro de estudio.</textarea>
@@ -504,6 +504,7 @@ async function postVoz(rutas, body){
     ultimo = r.status + ': ' + (await r.text()).slice(0, 220);
     if (r.status !== 404 && r.status !== 405) break;
   }
+  if (/voice_generation/.test(ultimo)) throw new Error('A tu clave de ElevenLabs le falta el permiso "Voice Generation". Edita la clave (o crea una nueva) y ponle "Voice Generation: Access".');
   throw new Error(ultimo);
 }
 $('crearVoz').onclick = async () => {
