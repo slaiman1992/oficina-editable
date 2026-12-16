@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1622">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Videollamada con Santa</title>
 <meta name="description" content="Videollamada simulada con Santa Claus para niños: Santa escucha, responde con inteligencia artificial y habla con voz real.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,6 +210,7 @@ summary{cursor:pointer;font-weight:800;color:var(--gold)}
       Empezar la llamada
     </button>
     <div class="estado" id="estGeneral"></div>
+    <p class="nota" style="margin-top:18px"><b>Para verla como app a pantalla completa:</b> en Chrome toca ⋮ → "Agregar a la pantalla principal" (o "Instalar app") y ábrela desde el ícono de Santa.</p>
     <p class="nota" style="margin-top:18px">Durante la llamada: <b>toca 3 veces la barra de arriba</b> para abrir el panel secreto (decir algo, cambiar de tema, despedirse). Para colgar, <b>mantén apretado</b> el botón rojo.</p>
   </main>
 </section>
@@ -654,11 +658,16 @@ async function conversacion(){
 }
 
 /* ---------------- Empezar ---------------- */
+function pantallaCompleta(){
+  if (document.fullscreenElement) return;
+  try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch {}
+}
 $('empezar').onclick = async () => {
   guardar();
   if (!cfg.claveIA) return estado('estGeneral', 'Falta la clave de Anthropic (el cerebro de Santa).', 'mal');
   if (!SR) return estado('estGeneral', 'Este navegador no puede escuchar. Usa Google Chrome en Android.', 'mal');
   audio();
+  pantallaCompleta();
   estado('estGeneral', 'Pidiendo permiso para la cámara y el micrófono…');
   try {
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
@@ -682,7 +691,7 @@ $('empezar').onclick = async () => {
 $('rechazar').onclick = () => { $('rechazar').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], 300); };
 $('contestar').onclick = async () => {
   pararTimbre(); audio();
-  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {}
+  pantallaCompleta();
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}
   mostrar('llamada'); $('conectando').classList.remove('fuera');
   $('vEsc').currentTime = 0; $('vEsc').play().catch(() => {});
